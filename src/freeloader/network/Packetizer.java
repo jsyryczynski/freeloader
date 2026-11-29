@@ -83,8 +83,9 @@ public class Packetizer {
     Packet packet;
     try {
       packet = buildPacketOrThrow(packetData, nextPacketLength);
-    } catch (IllegalArgumentException e) {
-      // a message that breaks the protocol (e.g. a choke with a payload):
+    } catch (RuntimeException e) {
+      // a message that breaks the protocol (e.g. a choke with a payload,
+      // which its constructor rejects; any failure to parse counts):
       // the peer is broken or the stream is out of step, so nothing after
       // it can be trusted; the IllegalStateException closes the connection
       putInErrorState();
