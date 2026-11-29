@@ -123,6 +123,10 @@ public class NetworkManager implements Runnable {
         }
       } catch (IOException e) {
         logger.warn("handler threw an exception", e);
+      } catch (RuntimeException e) {
+        // a bug in one connection's handling: report it, but still serve
+        // the other connections selected in this round
+        logger.error("handler failed", e);
       }
     }
     selector.selectedKeys().clear();

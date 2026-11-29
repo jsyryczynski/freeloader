@@ -81,11 +81,14 @@ public class Packetizer {
 
   private void buildPacket(byte[] packetData, int nextPacketLength) {
     Packet packet;
-    if (!gotHandshake) {
-      gotHandshake = true;
-      packet = factory.buildHandshakePacket(packetData, 0, nextPacketLength);
-    } else {
-      packet = factory.buildPacket(packetData, 0, nextPacketLength);
+    try {
+      packet = buildPacketOrThrow(packetData, nextPacketLength);
+    } catch (IllegalArgumentException e) {
+      // a message that breaks the protocol (e.g. a choke with a payload):
+      // the peer is broken or the stream is out of step, so nothing after
+      // it can be trusted; the IllegalStateException closes the connection
+      putInErrorState();
+      throw new IllegalStateException("malformed message: " + e.getMessage(), e);
     }
     if (packet == null) {
       logger.warn("could not build a packet out of the first " +
@@ -93,6 +96,14 @@ public class Packetizer {
     } else {
       pendingPackets.add(packet);
     }
+  }
+
+  private Packet buildPacketOrThrow(byte[] packetData, int nextPacketLength) {
+    if (!gotHandshake) {
+      gotHandshake = true;
+      return factory.buildHandshakePacket(packetData, 0, nextPacketLength);
+    }
+    return factory.buildPacket(packetData, 0, nextPacketLength);
   }
 
   private int nextPacketLength() {
