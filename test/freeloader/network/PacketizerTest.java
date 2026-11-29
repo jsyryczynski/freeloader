@@ -47,6 +47,27 @@ public class PacketizerTest extends ExtendedTestCase {
     super.tearDown();
   }
 
+  public void testMalformedMessageBreaksTheStream() {
+    EasyMock.replay(packetFactory);
+    Packetizer real = new Packetizer(new PacketFactory());
+    byte[] handshake = new byte[68];
+    new HandshakePacket(HashTest.randomHash(), PeerId.createRandomMainlineId()).writeIntoBuffer(handshake, 0);
+    real.addData(handshake);
+    real.getNextPacket();
+    // a choke (id 0) must have no payload; this one has a byte
+    try {
+      real.addData(new byte[] {0, 0, 0, 2, 0, 7});
+      fail("a malformed message must not be accepted");
+    } catch (IllegalStateException expected) {
+      // what PacketSocketImpl closes the connection on
+    }
+    try {
+      real.addData(new byte[] {0, 0, 0, 0});
+      fail("the stream must stay broken");
+    } catch (IllegalStateException expected) {
+    }
+  }
+
   public void testEmpty() {
     EasyMock.replay(packetFactory);
     assertFalse(paketizer.packetAvailable());
