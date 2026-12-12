@@ -52,9 +52,9 @@ set "MIRROR=https://maven-central.storage-download.googleapis.com/maven2"
 call :fetch commons-cli-1.11.0.jar commons-cli/commons-cli/1.11.0 || exit /b 1
 call :fetch commons-codec-1.23.0.jar commons-codec/commons-codec/1.23.0 || exit /b 1
 call :fetch reload4j-1.2.27.jar ch/qos/reload4j/reload4j/1.2.27 || exit /b 1
-call :fetch javafx-base-27.0.1-win.jar org/openjfx/javafx-base/27.0.1 || exit /b 1
-call :fetch javafx-graphics-27.0.1-win.jar org/openjfx/javafx-graphics/27.0.1 || exit /b 1
-call :fetch javafx-controls-27.0.1-win.jar org/openjfx/javafx-controls/27.0.1 || exit /b 1
+call :fetch javafx-base-27.0.1.1-win.jar org/openjfx/javafx-base/27.0.1.1 || exit /b 1
+call :fetch javafx-graphics-27.0.1.1-win.jar org/openjfx/javafx-graphics/27.0.1.1 || exit /b 1
+call :fetch javafx-controls-27.0.1.1-win.jar org/openjfx/javafx-controls/27.0.1.1 || exit /b 1
 call :fetch atlantafx-base-3.0.0.jar io/github/mkpaz/atlantafx-base/3.0.0 || exit /b 1
 
 echo === Compiling ===
