@@ -26,15 +26,18 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * build-exe.bat downloads its own copies of the app's libraries, so their
- * versions are written there as well as in pom.xml. This keeps the two in
- * step: an update to one (by hand or by Dependabot) without the other
- * fails here.
+ * build-exe.bat downloads its own copies of the app's libraries, taking
+ * their versions from pom.xml (as V_<artifactId>). This checks that it
+ * downloads every library pom.xml lists, with that library's version, and
+ * that no download has a version typed into the script, which an update
+ * to pom.xml (by hand or by Dependabot) would leave behind.
  */
 public class BuildScriptVersionsTest extends TestCase {
 
@@ -43,34 +46,45 @@ public class BuildScriptVersionsTest extends TestCase {
           + "([^<]*<scope>([^<]+)</scope>)?");
   private static final Pattern FETCH = Pattern.compile(
       "^call :fetch [^ ]+ ([^ ]+)/([^/ ]+)/([^/ ]+) ", Pattern.MULTILINE);
+  private static final Pattern CHECKED = Pattern.compile(
+      "^for %%n in [(]([^)]+)[)] do [(]", Pattern.MULTILINE);
 
-  public void testBuildScriptUsesThePomVersions() throws Exception {
-    Map<String, String> pom = new HashMap<String, String>();
+  public void testBuildScriptDownloadsEveryLibraryInThePomVersion() throws Exception {
+    Set<String> libraries = new HashSet<String>();
     Matcher dependency = DEPENDENCY.matcher(read("pom.xml"));
     while (dependency.find()) {
       if (!"test".equals(dependency.group(5))) {
-        pom.put(dependency.group(2), dependency.group(3));
+        libraries.add(dependency.group(2));
       }
     }
-    assertFalse("no dependencies found in pom.xml", pom.isEmpty());
+    assertFalse("no dependencies found in pom.xml", libraries.isEmpty());
 
-    Map<String, String> script = new HashMap<String, String>();
-    Matcher fetch = FETCH.matcher(read("build-exe.bat"));
+    String script = read("build-exe.bat");
+    Map<String, String> downloads = new HashMap<String, String>();
+    Matcher fetch = FETCH.matcher(script);
     while (fetch.find()) {
-      script.put(fetch.group(2), fetch.group(3));
+      downloads.put(fetch.group(2), fetch.group(3));
     }
-    assertFalse("no downloads found in build-exe.bat", script.isEmpty());
+    assertFalse("no downloads found in build-exe.bat", downloads.isEmpty());
 
-    for (Map.Entry<String, String> library : pom.entrySet()) {
-      assertEquals(library.getKey() + " in build-exe.bat", library.getValue(), script.get(library.getKey()));
+    for (String library : libraries) {
+      assertEquals(library + " in build-exe.bat", "!V_" + library + "!", downloads.get(library));
     }
-    // the JavaFX jars javafx-controls brings along come in the same version
-    for (Map.Entry<String, String> download : script.entrySet()) {
-      String expected = download.getKey().startsWith("javafx-")
-          ? pom.get("javafx-controls") : pom.get(download.getKey());
-      assertEquals(download.getKey() + " in build-exe.bat (pom.xml has no other version)",
-          expected, download.getValue());
+    // the JavaFX jars javafx-controls brings along come in its version
+    for (Map.Entry<String, String> download : downloads.entrySet()) {
+      String library = download.getKey().startsWith("javafx-") ? "javafx-controls" : download.getKey();
+      assertTrue(download.getKey() + " is downloaded but isn't in pom.xml", libraries.contains(library));
+      assertEquals(download.getKey() + " in build-exe.bat", "!V_" + library + "!", download.getValue());
     }
+
+    // the script stops if pom.xml doesn't give one of the versions
+    Matcher checked = CHECKED.matcher(script);
+    assertTrue("build-exe.bat doesn't check the versions it read", checked.find());
+    Set<String> checkedLibraries = new HashSet<String>();
+    for (String name : checked.group(1).trim().split(" +")) {
+      checkedLibraries.add(name);
+    }
+    assertEquals("the libraries build-exe.bat checks", libraries, checkedLibraries);
   }
 
   private static String read(String file) throws Exception {

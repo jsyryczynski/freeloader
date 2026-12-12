@@ -182,7 +182,9 @@ dist\Freeloader\Freeloader.exe
 ```
 
 `build-exe.bat` downloads the libraries it needs into `lib\`, compiles, and
-packages a self-contained `Freeloader.exe` with `jpackage`. The
+packages a self-contained `Freeloader.exe` with `jpackage`. It takes the
+library versions from `pom.xml`, so a version is only ever changed there.
+The
 `dist\Freeloader` folder includes its own Java runtime, so it runs without
 a Java install and can be copied anywhere. It uses `JAVA_HOME` if that is a
 JDK 25. Otherwise put `set "JDK25=<your JDK 25 folder>"` in a
