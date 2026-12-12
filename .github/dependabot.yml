@@ -1,6 +1,6 @@
-# Weekly PRs for newer library and action versions. For a library also
-# in build-exe.bat, update it there too: BuildScriptVersionsTest fails
-# until both match.
+# Weekly PRs for newer library and action versions. build-exe.bat
+# reads the library versions from pom.xml, so these PRs need nothing
+# else.
 version: 2
 updates:
   - package-ecosystem: maven

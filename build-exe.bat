@@ -40,22 +40,33 @@ echo === Collecting dependency jars ===
 rem None of these are committed (see pom.xml/.gitignore): each is
 rem downloaded from Maven Central into lib\ the first time it's needed,
 rem then copied into the build. Only the jars listed here are used, so
-rem older versions left in lib\ don't end up in the app. Keep these
-rem versions in step with pom.xml. The JavaFX jars are the
-rem Windows-specific ("-win") builds, which carry the native libraries
-rem the bundled app needs.
+rem older versions left in lib\ don't end up in the app. The JavaFX jars
+rem are the Windows-specific ("-win") builds, which carry the native
+rem libraries the bundled app needs.
+rem
+rem The versions come from pom.xml, the one place they are set, so a
+rem version update there (by hand or by Dependabot) is all it takes.
+rem Each becomes V_<artifactId>. javafx-base and javafx-graphics come in
+rem the version of javafx-controls, which brings them along.
+for /f "tokens=1,2 delims==" %%a in ('powershell -NoProfile -Command "foreach ($d in ([xml](Get-Content -Raw pom.xml)).project.dependencies.dependency) { if ($d.scope -ne 'test') { $d.artifactId + '=' + $d.version } }"') do set "V_%%a=%%b"
+for %%n in (commons-cli commons-codec reload4j javafx-controls atlantafx-base) do (
+  if not defined V_%%n (
+    echo Could not read the version of %%n from pom.xml.
+    exit /b 1
+  )
+)
 
 rem Maven Central, and Google's official mirror of it for when Central
 rem refuses (it sometimes blocks the shared addresses of build machines)
 set "CENTRAL=https://repo1.maven.org/maven2"
 set "MIRROR=https://maven-central.storage-download.googleapis.com/maven2"
-call :fetch commons-cli-1.11.0.jar commons-cli/commons-cli/1.11.0 || exit /b 1
-call :fetch commons-codec-1.23.0.jar commons-codec/commons-codec/1.23.0 || exit /b 1
-call :fetch reload4j-1.2.27.jar ch/qos/reload4j/reload4j/1.2.27 || exit /b 1
-call :fetch javafx-base-27.0.1.1-win.jar org/openjfx/javafx-base/27.0.1.1 || exit /b 1
-call :fetch javafx-graphics-27.0.1.1-win.jar org/openjfx/javafx-graphics/27.0.1.1 || exit /b 1
-call :fetch javafx-controls-27.0.1.1-win.jar org/openjfx/javafx-controls/27.0.1.1 || exit /b 1
-call :fetch atlantafx-base-3.0.0.jar io/github/mkpaz/atlantafx-base/3.0.0 || exit /b 1
+call :fetch commons-cli-!V_commons-cli!.jar commons-cli/commons-cli/!V_commons-cli! || exit /b 1
+call :fetch commons-codec-!V_commons-codec!.jar commons-codec/commons-codec/!V_commons-codec! || exit /b 1
+call :fetch reload4j-!V_reload4j!.jar ch/qos/reload4j/reload4j/!V_reload4j! || exit /b 1
+call :fetch javafx-base-!V_javafx-controls!-win.jar org/openjfx/javafx-base/!V_javafx-controls! || exit /b 1
+call :fetch javafx-graphics-!V_javafx-controls!-win.jar org/openjfx/javafx-graphics/!V_javafx-controls! || exit /b 1
+call :fetch javafx-controls-!V_javafx-controls!-win.jar org/openjfx/javafx-controls/!V_javafx-controls! || exit /b 1
+call :fetch atlantafx-base-!V_atlantafx-base!.jar io/github/mkpaz/atlantafx-base/!V_atlantafx-base! || exit /b 1
 
 echo === Compiling ===
 set "CLASSES=build\classes"
